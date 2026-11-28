@@ -65,6 +65,10 @@ nav button.on{color:var(--acc);box-shadow:inset 0 3px 0 var(--acc)}
 .gt{table-layout:fixed}.gt th,.gt td{padding:5px 0;font-size:clamp(11px,3.4vw,14px)}
 .gt th:first-child,.gt td:first-child{width:11%}.gt .sep{border-left:2px solid var(--line)}
 .crl2{display:flex;align-items:center;gap:8px;margin:6px 0}.crl2 span{flex:0 0 38%;font-size:clamp(12px,3.6vw,15px)}.crl2 input{padding:8px 10px;min-width:0}
+.tbar{display:flex;align-items:center;gap:8px;background:var(--card);border:2px solid var(--ok);border-radius:12px;padding:8px 10px;margin-bottom:8px;font-weight:700;font-size:clamp(12px,3.4vw,15px)}
+.tbar.w{border-color:#e08a00}.tbar span{flex:1}
+.tlist{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px 10px;margin-bottom:8px}
+.tlist .crl span:first-child{flex:1}
 .err{color:var(--bad);font-weight:700;margin:6px 0 0}input.inerr{border-color:var(--bad)}
 .empty{text-align:center;opacity:.7;padding:30px 0}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px}
@@ -129,7 +133,7 @@ async function pull(){
     const j=(await r.json())||{};if(s!==serie)return;
     const nd={};
     for(const m in j){
-      if(m==='cfg'||m==='ctrl'){for(const f in j[m])nd[m+'/'+f]=j[m][f];continue}
+      if(m==='cfg'||m==='ctrl'||m==='in'){for(const f in j[m])nd[m+'/'+f]=j[m][f];continue}
       for(const tc in j[m])for(const f in j[m][tc])nd[m+'/'+tc+'/'+f]=j[m][tc][f];
     }
     for(const k in pending)nd[k]=data[k];
@@ -197,7 +201,7 @@ function validRole(){
     }
   }
   me={role:rs.role,poste:p,name:official};
-  ls.set('me',me);poste=p;showRole=false;tab=TABS[me.role][0][0];render();
+  ls.set('me',me);poste=p;showRole=false;tab=TABS[me.role][0][0];render();beat();
 }
 
 /* ---------- Tir ---------- */
@@ -240,7 +244,7 @@ function selTeam(t){selT=selT===t?null:t;render()}
 function undo(){const h=hist.pop();if(!h)return;msg='↩ Dernière saisie annulée';set(h.k,h.prev)}
 function adj(t,c,d){const k=key(manche,t,c,'p');set(k,Math.max(0,(data[k]||0)+d))}
 function pen(){
-  let h='<div class="msg'+(msg.indexOf('⚠')===0?' w':'')+'"><span>'+(msg||'Touchez un numéro d’équipe, puis la couleur')+'</span>'+
+  let h=tirBar()+'<div class="msg'+(msg.indexOf('⚠')===0?' w':'')+'"><span>'+(msg||'Touchez un numéro d’équipe, puis la couleur')+'</span>'+
     '<button onclick="undo()"'+(hist.length?'':' disabled')+'>Annuler</button></div><div class="pad">';
   for(let t=1;t<=nb();t++){
     let todo=0;C.forEach(c=>{todo+=Math.max(0,(val(manche,t,c[0],'m')||0)-(val(manche,t,c[0],'p')||0))});
@@ -313,7 +317,7 @@ function cfgView(){
   let h='<h3>'+(serie==='F'?'Finale':'Série '+serie)+'</h3><div class="card"><b>Nombre d’équipes</b>'+
     '<div class="stp"><button onclick="setNb(nb()-1)">−</button><input type="number" min="1" max="60" value="'+nb()+'" onchange="setNb(this.value)"><button onclick="setNb(nb()+1)">+</button></div>'+
     '<p class="note">'+plur(np(),'contrôleur')+' de tir (tranches de 5 équipes). Tous les téléphones se mettent à jour automatiquement.</p></div>'+
-    '<div class="card"><b>Contrôleurs de la série</b><p class="note">Saisissez le nom de chaque contrôleur. Il devra le saisir à l’identique sur son téléphone pour ouvrir son tableau.</p>';
+    tirBar()+'<div class="card"><b>Contrôleurs de la série</b><p class="note">Saisissez le nom de chaque contrôleur. Il devra le saisir à l’identique sur son téléphone pour ouvrir son tableau.</p>';
   for(let p=0;p<np();p++)h+='<div class="crl2"><span>Poste '+(p+1)+' · éq. '+lab(p)+'</span><input value="'+esc(ctl('p'+p))+'" placeholder="Nom" autocomplete="off" onchange="setCtl(\'p'+p+'\',this.value)"></div>';
   h+='<div class="crl2"><span>Pénalités</span><input value="'+esc(ctl('pen'))+'" placeholder="Nom" autocomplete="off" onchange="setCtl(\'pen\',this.value)"></div><div id="dup"></div></div>'+
     '<button class="btn" style="background:var(--bad)" onclick="wipe(false)">Remise à zéro de la série</button>'+
@@ -334,6 +338,36 @@ function dupInfo(){
   const dups=Object.keys(seen).filter(n=>seen[n].length>1).map(n=>esc(ctl(seen[n][0]))+' ('+seen[n].map(nom).join(' et ')+')');
   el.innerHTML=(dups.length?'<p class="err">⚠ Même nom attribué deux fois : '+dups.join(' ; ')+'</p>':'')+
     (empty?'<p class="note">'+empty+' attribution'+(empty>1?'s':'')+' manquante'+(empty>1?'s':'')+'.</p>':'<p class="note">Tous les postes sont attribués.</p>');
+}
+let showTir=false;
+const BEAT=120000;
+function ago(ms){const m=Math.round(ms/60000);return m>=60?'plus d’1 h':m+' min'}
+function tirStatus(){
+  const L=[];
+  for(let p=0;p<np();p++){
+    const name=ctl('p'+p),t=+data['in/p'+p]||0,age=Date.now()-t;
+    L.push({p,name,age,state:!name?'none':!t?'off':age<BEAT?'on':'lost'});
+  }
+  return L;
+}
+function toggleTir(){showTir=!showTir;render()}
+function tirBar(){
+  if(!DB)return '';
+  const L=tirStatus(),as=L.filter(x=>x.state!=='none'),on=as.filter(x=>x.state==='on'),miss=as.filter(x=>x.state!=='on');
+  let w=true,txt;
+  if(!as.length)txt='Aucun contrôleur de tir attribué (voir l’organisateur)';
+  else if(!miss.length){w=false;txt='Tir : tous les contrôleurs sont connectés ('+on.length+'/'+as.length+')'}
+  else txt='Tir : '+on.length+'/'+as.length+' connectés · manque '+miss.map(x=>'poste '+(x.p+1)).join(', ');
+  let h='<div class="tbar'+(w?' w':'')+'" onclick="toggleTir()"><span>'+(w?'🟠':'🟢')+' '+txt+'</span><b>'+(showTir?'▲':'▼')+'</b></div>';
+  if(showTir)h+='<div class="tlist">'+L.map(x=>{
+    const st=x.state==='on'?'🟢 connecté':x.state==='lost'?'🟠 sans signal ('+ago(x.age)+')':x.state==='off'?'🔴 pas encore connecté':'— non attribué';
+    return '<div class="crl"><span>Poste '+(x.p+1)+' · éq. '+lab(x.p)+(x.name?' · '+esc(x.name):'')+'</span><span>'+st+'</span></div>';
+  }).join('')+'</div>';
+  return h;
+}
+function beat(){
+  if(!DB||!me||showRole||me.role!=='tir')return;
+  const k='in/p'+me.poste;data[k]=Date.now();pending[k]=1;persist();push(k);
 }
 async function wipe(all){
   const ser=all?['1','2','3','4','5','6','7','F']:[serie];
@@ -365,7 +399,8 @@ function render(){
 
 $('#serie').innerHTML=['1','2','3','4','5','6','7'].map(s=>'<option value="'+s+'">Série '+s+'</option>').join('')+'<option value="F">Finale</option>';
 $('#serie').value=serie;
-render();pull();setInterval(pull,4000);
+render();pull();setInterval(pull,4000);setInterval(beat,30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)beat()});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body></html>

@@ -90,6 +90,8 @@ input{font:inherit;width:100%;padding:12px;border-radius:10px;border:2px solid v
 <script>
 // Adresse de la base Firebase (mémorisée ensuite sur chaque appareil). Ex. : https://mon-projet-default-rtdb.europe-west1.firebasedatabase.app
 const DEFAULT_DB = 'https://biathlon-mansigne-default-rtdb.europe-west1.firebasedatabase.app';
+// Seul ce nom peut ouvrir le rôle « Organisateur »
+const ORGA = 'Mansigne';
 
 const C=[['r','Rouge','#e5534b','#fff'],['v','Vert','#43a047','#fff'],['j','Jaune','#f9d71c','#222'],['b','Bleu','#2b9fd9','#fff']];
 const MN={ms:'Mass Start',po:'Poursuite'};
@@ -167,7 +169,8 @@ function roleView(){
   let h='<h3>Série</h3><div class="seg">'+S.map(x=>'<button class="'+(x===serie?'on':'')+'" onclick="chSerie(\''+x+'\')">'+(x==='F'?'Finale':x)+'</button>').join('')+'</div>'+
     '<h3>Je suis…</h3><div class="role">'+R.map(r=>'<button class="'+(rs.role===r[0]?'on':'')+'" onclick="rsRole(\''+r[0]+'\')">'+r[1]+' '+r[2]+'</button>').join('')+'</div>'+
     '<h3>Mon nom <small style="font-weight:400">(obligatoire)</small></h3><input id="nm" class="'+(rs.err?'inerr':'')+'" value="'+esc(rs.name)+'" placeholder="Votre nom" autocomplete="off">';
-  if(rs.role!=='org')h+='<p class="note">Saisissez votre nom tel qu’il a été enregistré par l’organisateur pour cette série. Votre poste s’ouvre automatiquement.</p>';
+  if(rs.role==='org')h+='<p class="note">Rôle réservé à l’organisateur.</p>';
+  else h+='<p class="note">Saisissez votre nom tel qu’il a été enregistré par l’organisateur pour cette série. Votre poste s’ouvre automatiquement.</p>';
   if(rs.err)h+='<p class="err">⚠ '+esc(rs.err)+'</p>';
   return h+'<button class="btn" onclick="validRole()">Ouvrir</button>';
 }
@@ -177,6 +180,10 @@ function validRole(){
   const nm=rs.name.trim(),n=norm(nm);
   if(!nm)return roleErr('Merci de saisir votre nom pour continuer.');
   let p=0,official=nm;
+  if(rs.role==='org'){
+    if(n!==norm(ORGA))return roleErr('Rôle réservé à l’organisateur. Ce nom n’est pas autorisé.');
+    official=ORGA;
+  }
   if(rs.role!=='org'){
     if(!anyAssigned())return roleErr(DB&&status!=='ok'?'Synchronisation en cours… patientez quelques secondes puis réessayez.':'Aucun contrôleur n’est attribué pour cette série. Voyez l’organisateur.');
     const tp=[];for(let q=0;q<np();q++)if(norm(ctl('p'+q))===n)tp.push(q);

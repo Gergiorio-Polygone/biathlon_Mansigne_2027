@@ -83,6 +83,19 @@ nav button.on{color:var(--acc);box-shadow:inset 0 3px 0 var(--acc)}
 .six{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
 .six button{height:clamp(48px,15vw,66px);min-width:0;padding:0;font:inherit;font-size:clamp(20px,7vw,30px);font-weight:700;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--fg)}
 .six button:disabled{opacity:.3}
+.pad.tp{grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.pad.tp button{height:clamp(30px,9vw,44px);font-size:clamp(13px,4.2vw,20px);border-radius:8px;border-width:2px}
+.cols.cs{gap:4px}.cols.cs button{height:clamp(36px,11vw,52px);border-radius:10px}
+.six{gap:4px}.six button{height:clamp(40px,12vw,58px);font-size:clamp(18px,6vw,28px);border-radius:10px}
+.tgts{gap:5px}
+.lbl{margin:5px 0 2px;font-size:clamp(11px,3.2vw,14px);line-height:1.1}
+.msg{padding:5px 8px;min-height:0;margin-bottom:4px;font-size:clamp(11px,3vw,14px);line-height:1.15}
+.msg button{padding:8px 10px;font-size:clamp(12px,3.4vw,15px)}
+header{padding:4px 6px;gap:4px}
+#serie{order:1}#st{order:2}header .m{order:3}#me{order:4}#fs{order:5}
+header select,header button{font-size:clamp(11px,3.2vw,14px);padding:4px 6px}
+#st{font-size:clamp(11px,3vw,13px)}
+main{padding:6px 6px 84px}
 .err{color:var(--bad);font-weight:700;margin:6px 0 0}input.inerr{border-color:var(--bad)}
 .empty{text-align:center;opacity:.7;padding:30px 0}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px}
@@ -300,9 +313,9 @@ function tir(){
   if(ps.lane&&(ps.lane<r[0]||ps.lane>r[1]))ps.lane=null;
   const E=entries(manche),mineE=E.filter(e=>e.lane>=r[0]&&e.lane<=r[1]),ready=ps.lane&&ps.t&&ps.c;
   let h;
-  if(mine)h='<div class="note" style="margin:0 0 4px"><b>Poste '+(poste+1)+'</b> · cibles '+lab(poste)+(me.name?' · '+esc(me.name):'')+'</div>';
+  if(mine)h='';
   else{h='<div class="seg">';for(let p=0;p<np();p++)h+='<button class="'+(p===poste?'on':'')+'" onclick="setPoste('+p+')">'+lab(p)+'</button>';h+='</div>'}
-  h+='<div class="msg'+(fmsg.indexOf('⚠')===0?' w':'')+'"><span>'+(fmsg||'Cible, équipe, couleur, puis tirs manqués')+'</span><button onclick="undoFree()"'+(fhist.length?'':' disabled')+'>Annuler</button></div>';
+  h+='<div class="msg'+(fmsg.indexOf('⚠')===0?' w':'')+'"><span>'+(fmsg||('<b>Poste '+(poste+1)+'</b> · cibles '+lab(poste)+(mine&&me.name?' · '+esc(me.name):'')))+'</span><button onclick="undoFree()"'+(fhist.length?'':' disabled')+'>Annuler</button></div>';
   h+='<div class="lbl">Cible</div><div class="tgts">';
   for(let l=r[0];l<=r[1];l++)h+='<button class="tgt'+(ps.lane===l?' sel':'')+'" onclick="psLane('+l+')">'+l+'</button>';
   h+='</div><div class="lbl">Équipe</div><div class="pad tp">';
@@ -422,7 +435,7 @@ function cfgView(){
     '<p class="note">'+plur(np(),'contrôleur')+' de tir (tranches de 5 équipes).</p></div>'+
     '<div class="card"><b>Prénoms des contrôleurs</b><p class="note">Prénom en minuscule et sans accent (la saisie est corrigée automatiquement). Chaque contrôleur le saisira sur son téléphone.</p>';
   const inp=(k,v)=>'<input value="'+esc(v)+'" placeholder="prénom" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" onchange="setCtl(\''+k+'\',this)">';
-  for(let p=0;p<np();p++)h+='<div class="crl2"><span>Poste '+(p+1)+' · éq. '+lab(p)+'</span>'+inp('p'+p,ctl('p'+p))+'</div>';
+  for(let p=0;p<np();p++)h+='<div class="crl2"><span>Poste '+(p+1)+' · cibles '+lab(p)+'</span>'+inp('p'+p,ctl('p'+p))+'</div>';
   h+='<div class="crl2"><span>Pénalités</span>'+inp('pen',ctl('pen'))+'</div><div id="dup"></div></div>'+
     '<div class="feu'+(ready?' g':'')+'"><span class="dot2">'+(ready?'🟢':'🔴')+'</span><span>'+(ready?'Feu vert : les contrôleurs peuvent saisir leur prénom.':'Feu rouge : les contrôleurs ne peuvent pas encore saisir leur prénom.')+'</span></div>'+
     '<button class="btn" id="feuBtn" onclick="toggleReady()"'+(!ready&&!cs.ok?' disabled':'')+'>'+(ready?'🔴 Repasser au feu rouge':'🟢 Donner le feu vert')+'</button>'+
@@ -470,7 +483,7 @@ function tirBar(){
   let h='<div class="tbar'+(w?' w':'')+'" onclick="toggleTir()"><span>'+(w?'🟠':'🟢')+' '+txt+'</span><b>'+(showTir?'▲':'▼')+'</b></div>';
   if(showTir)h+='<div class="tlist">'+L.map(x=>{
     const st=x.state==='on'?'🟢 connecté':x.state==='lost'?'🟠 sans signal ('+ago(x.age)+')':x.state==='off'?'🔴 pas encore connecté':'— non attribué';
-    return '<div class="crl"><span>Poste '+(x.p+1)+' · éq. '+lab(x.p)+(x.name?' · '+esc(x.name):'')+'</span><span>'+st+'</span></div>';
+    return '<div class="crl"><span>Poste '+(x.p+1)+' · cibles '+lab(x.p)+(x.name?' · '+esc(x.name):'')+'</span><span>'+st+'</span></div>';
   }).join('')+'</div>';
   return h;
 }

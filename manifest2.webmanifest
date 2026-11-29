@@ -1,0 +1,26 @@
+{
+  "name": "Biathlon V2 – Saisie par cible",
+  "short_name": "Biathlon V2",
+  "start_url": "./index2.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#c2410c",
+  "theme_color": "#c2410c",
+  "lang": "fr",
+  "icons": [
+    {
+      "src": "icon2-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon2-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "id": "./index2.html"
+}

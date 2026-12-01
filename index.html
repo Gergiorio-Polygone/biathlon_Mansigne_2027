@@ -72,6 +72,10 @@ nav button.on{color:var(--acc);box-shadow:inset 0 3px 0 var(--acc)}
 .feu{display:flex;gap:10px;align-items:center;background:var(--card);border:2px solid var(--bad);border-radius:12px;padding:10px;margin-bottom:6px;font-weight:700;font-size:clamp(12px,3.6vw,15px)}
 .feu.g{border-color:var(--ok)}.feu .dot2{font-size:26px}
 .btn:disabled,input:disabled{opacity:.45}
+.gt td{cursor:pointer;line-height:1.1}
+.gt td .cx{display:block;font-size:clamp(13px,4.6vw,18px);font-weight:700}
+.gt td .cl{display:block;font-size:clamp(8px,2.6vw,10px);opacity:.75;font-weight:400}
+.gt td.ok0{background:rgba(46,125,50,.16)}
 .err{color:var(--bad);font-weight:700;margin:6px 0 0}input.inerr{border-color:var(--bad)}
 .empty{text-align:center;opacity:.7;padding:30px 0}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px}
@@ -129,6 +133,7 @@ async function push(k){
   persist();head();
 }
 function set(k,v){data[k]=v;pending[k]=1;persist();push(k);render()}
+function setMany(o){for(const k in o){data[k]=o[k];pending[k]=1}persist();for(const k in o)push(k);render()}
 async function pull(){
   if(!DB)return;const s=serie;
   try{
@@ -229,7 +234,10 @@ function pick(t,c){
   $('#sheet>div').innerHTML=h;$('#sheet').classList.add('open');
 }
 function closeSheet(){$('#sheet').classList.remove('open');cur=null}
-function choose(v){const k=key(manche,cur.t,cur.c,'m');closeSheet();set(k,v)}
+function choose(v){
+  const t=cur.t,c=cur.c,K=f=>key(manche,t,c,f);closeSheet();
+  setMany(v==null?{[K('m')]:null,[K('c')]:null,[K('at')]:null,[K('by')]:null}:{[K('m')]:v,[K('c')]:t,[K('at')]:Date.now(),[K('by')]:me.name});   // dossard : cible = numéro d'équipe
+}
 function tir(){
   if(poste>=np())poste=np()-1;
   const mine=me&&me.role==='tir';
@@ -251,14 +259,14 @@ function tir(){
 function tap(cc){
   if(!selT)return;
   const t=selT,k=key(manche,t,cc,'p'),prev=data[k]||0,x=val(manche,t,cc,'m')||0,col=C.find(z=>z[0]===cc)[1];
-  selT=null;hist.push({k,prev});
+  selT=null;hist.push({k,prev,t,c:cc,m:manche,by:data[key(manche,t,cc,'pby')]==null?null:data[key(manche,t,cc,'pby')],at:data[key(manche,t,cc,'pat')]==null?null:data[key(manche,t,cc,'pat')]});
   msg=(prev+1>x?'⚠ ':'✓ ')+'Éq. '+t+' · '+col+' : '+(prev+1)+' / '+x+(prev+1>x?' (tour en trop)':'');
   try{navigator.vibrate(40)}catch(e){}
-  set(k,prev+1);
+  setMany({[k]:prev+1,[key(manche,t,cc,'pby')]:me.name,[key(manche,t,cc,'pat')]:Date.now()});
 }
 function selTeam(t){selT=selT===t?null:t;render()}
-function undo(){const h=hist.pop();if(!h)return;msg='↩ Dernière saisie annulée';set(h.k,h.prev)}
-function adj(t,c,d){const k=key(manche,t,c,'p');set(k,Math.max(0,(data[k]||0)+d))}
+function undo(){const h=hist.pop();if(!h)return;msg='↩ Dernière saisie annulée';setMany({[h.k]:h.prev,[key(h.m,h.t,h.c,'pby')]:h.by,[key(h.m,h.t,h.c,'pat')]:h.at})}
+function adj(t,c,d){const k=key(manche,t,c,'p');setMany({[k]:Math.max(0,(data[k]||0)+d),[key(manche,t,c,'pby')]:me.name,[key(manche,t,c,'pat')]:Date.now()})}
 function pen(){
   let h=tirBar()+'<div class="msg'+(msg.indexOf('⚠')===0?' w':'')+'"><span>'+(msg||'Touchez un numéro d’équipe, puis la couleur')+'</span>'+
     '<button onclick="undo()"'+(hist.length?'':' disabled')+'>Annuler</button></div><div class="pad">';
@@ -286,42 +294,78 @@ function pen(){
 
 /* ---------- Récap ---------- */
 const plur=(n,w)=>n+' '+w+(n>1?'s':'');
+const cap=s=>s?s.charAt(0).toUpperCase()+s.slice(1):'';
+const hhmm=t=>t?new Date(t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):'';
+let rord=ls.get('rord','tt');   // tt = tirs / tours ; rt = tours / tirs
+function setRord(v){rord=v;ls.set('rord',v);render()}
+const sl=(x,y)=>rord==='tt'?x+'/'+y:y+'/'+x;
+function cellInfo(m,t,c){
+  const g=f=>val(m,t,c,f),x=g('m'),rec=x!=null;
+  const lane=g('c')||t;                       // sans cible enregistrée : placement par dossard
+  let by=g('by')||'',guess=false;
+  if(rec&&!by){by=ctl('p'+Math.floor((lane-1)/5));guess=!!by}
+  return{rec,x:x||0,y:g('p')||0,lane,laneKnown:!!g('c'),by,guess,at:g('at')||0,pby:g('pby')||'',pat:g('pat')||0};
+}
 function ecarts(){
   const L=[];
   ['ms','po'].forEach(m=>{for(let t=1;t<=nb();t++)C.forEach(c=>{
-    const x=val(m,t,c[0],'m')||0,y=val(m,t,c[0],'p')||0;
-    if(x!==y)L.push({m,t,c,x,y,d:x-y});
+    const i=cellInfo(m,t,c[0]);
+    if(i.x!==i.y)L.push({m,t,c,x:i.x,y:i.y,d:i.x-i.y,lane:i.lane,by:i.by,rec:i.rec});
   })});
   return L;
 }
-function grid(){
-  const hd=sep=>C.map((c,i)=>'<th'+(sep&&i===0?' class="sep"':'')+' style="background:'+c[2]+';color:'+c[3]+'">'+c[1][0]+'</th>').join('');
-  let h='<div class="wrap"><table class="gt"><tr><th rowspan="2">Éq.</th><th colspan="4">Mass Start</th><th colspan="4" class="sep">Poursuite</th></tr><tr>'+hd(false)+hd(true)+'</tr>';
+function grid(m){
+  const th=C.map(c=>'<th style="background:'+c[2]+';color:'+c[3]+'">'+c[1]+'</th>').join('');
+  let h='<div class="wrap"><table class="gt"><tr><th>Éq.</th>'+th+'</tr>';
   for(let t=1;t<=nb();t++){
-    h+='<tr><td><b>'+t+'</b></td>'+['ms','po'].map((m,mi)=>C.map((c,i)=>{
-      const x=val(m,t,c[0],'m')||0,y=val(m,t,c[0],'p')||0;
-      const cl=(x===0&&y===0?'':x===y?'ok':y<x?'miss':'extra')+(mi&&i===0?' sep':'');
-      return '<td class="'+cl+'">'+(x===0&&y===0?'·':y+'/'+x)+'</td>';
-    }).join('')).join('')+'</tr>';
+    h+='<tr><td><b>'+t+'</b></td>'+C.map(c=>{
+      const i=cellInfo(m,t,c[0]);let cl='',txt='·';
+      if(i.rec||i.y>0){
+        cl=i.x===i.y?(i.x===0?'ok0':'ok'):i.y<i.x?'miss':'extra';
+        txt='<span class="cx">'+(i.rec?sl(i.x,i.y):(rord==='tt'?'–/'+i.y:i.y+'/–'))+'</span>'+(i.rec?'<span class="cl">c'+i.lane+'</span>':'');
+      }
+      return '<td class="'+cl+'" onclick="openCell(\''+m+'\','+t+',\''+c[0]+'\')">'+txt+'</td>';
+    }).join('')+'</tr>';
   }
   return h+'</table></div>';
 }
+function openCell(m,t,cc){
+  const i=cellInfo(m,t,cc),col=C.find(z=>z[0]===cc),reste=i.x-i.y;
+  let h='<h3>Éq. '+t+' · '+col[1]+' · '+MN[m]+'</h3>';
+  if(!i.rec&&!i.y)h+='<p>Pas encore de tir saisi.</p>';
+  else{
+    h+='<div class="card"><div class="crl"><span>Tirs manqués</span><b>'+(i.rec?i.x:'—')+'</b></div>'+
+      '<div class="crl"><span>Tours de pénalité pointés</span><b>'+i.y+'</b></div>'+
+      '<div class="crl"><span>Situation</span><b class="'+(reste===0?'ok':reste>0?'bad':'')+'" style="'+(reste<0?'color:#e08a00':'')+'">'+(reste===0?'conforme':reste>0?plur(reste,'tour')+' non effectué'+(reste>1?'s':''):plur(-reste,'tour')+' en trop')+'</b></div></div>'+
+      '<div class="card"><div class="crl"><span>Cible</span><b>'+(i.rec?i.lane+(i.laneKnown?'':' (dossard)'):'—')+'</b></div>'+
+      '<div class="crl"><span>Contrôleur de tir</span><b>'+(i.by?cap(esc(i.by))+(i.guess?' (poste attribué)':''):'—')+'</b></div>'+
+      '<div class="crl"><span>Tir saisi à</span><b>'+(hhmm(i.at)||'—')+'</b></div>'+
+      '<div class="crl"><span>Tours pointés par</span><b>'+(i.pby?cap(esc(i.pby))+(i.pat?' · '+hhmm(i.pat):''):'—')+'</b></div></div>';
+  }
+  $('#sheet>div').innerHTML=h+'<button class="btn" onclick="closeSheet()">Fermer</button>';
+  $('#sheet').classList.add('open');
+}
 function rec(){
-  const L=ecarts(),nm=L.filter(e=>e.d>0).length,ne=L.length-nm;
-  let h='<p style="margin:0 0 8px"><b>'+(serie==='F'?'Finale':'Série '+serie)+'</b> · '+nb()+' équipes · '+
-    (L.length?'<span class="bad">'+plur(nm,'concurrent')+' avec tour(s) non effectué(s)</span>'+(ne?' · '+plur(ne,'avec tour')+' en trop':''):'<span style="color:var(--ok);font-weight:700">Aucun écart</span>')+'</p>';
-  h+=L.map(e=>'<div class="pr '+(e.d>0?'err':'')+'"><span class="dot" style="background:'+e.c[2]+'"></span><div class="i"><b>Éq. '+e.t+' · '+e.c[1]+'</b>'+
-    '<small>'+MN[e.m]+' · '+e.x+' manqué'+(e.x>1?'s':'')+', '+e.y+' fait'+(e.y>1?'s':'')+'</small></div>'+
+  const L=ecarts(),cnt=m=>L.filter(e=>e.m===m).length,Lm=L.filter(e=>e.m===manche);
+  const nm=Lm.filter(e=>e.d>0).length,ne=Lm.length-nm;
+  const sum=m=>MN[m]+' : '+(cnt(m)?'<span class="bad">'+plur(cnt(m),'écart')+'</span>':'aucun écart');
+  let h='<p style="margin:0 0 4px"><b>'+(serie==='F'?'Finale':'Série '+serie)+'</b> · '+nb()+' équipes</p>'+
+    '<p class="note" style="margin:0 0 8px">'+sum('ms')+' · '+sum('po')+'</p>'+
+    '<div class="lbl">Affichage des cases</div><div class="seg" style="margin-bottom:8px"><button class="'+(rord==='tt'?'on':'')+'" onclick="setRord(\'tt\')">tirs / tours</button><button class="'+(rord==='rt'?'on':'')+'" onclick="setRord(\'rt\')">tours / tirs</button></div>'+
+    '<h3 style="margin-top:4px">'+MN[manche]+'</h3>';
+  h+=Lm.length?'<p style="margin:0 0 6px"><span class="bad">'+plur(nm,'concurrent')+' avec tour(s) non effectué(s)</span>'+(ne?' · '+plur(ne,'avec tour')+' en trop':'')+'</p>':'<p style="margin:0 0 6px;color:var(--ok);font-weight:700">Aucun écart</p>';
+  h+=Lm.map(e=>'<div class="pr '+(e.d>0?'err':'')+'" onclick="openCell(\''+e.m+'\','+e.t+',\''+e.c[0]+'\')"><span class="dot" style="background:'+e.c[2]+'"></span><div class="i"><b>Éq. '+e.t+' · '+e.c[1]+'</b>'+
+    '<small>'+(e.rec?'cible '+e.lane+(e.by?' · '+cap(esc(e.by)):'')+' · ':'')+e.x+' manqué'+(e.x>1?'s':'')+', '+e.y+' fait'+(e.y>1?'s':'')+'</small></div>'+
     '<span class="tag" style="color:'+(e.d>0?'var(--bad)':'#e08a00')+'">'+(e.d>0?plur(e.d,'tour')+'<br>non effectué'+(e.d>1?'s':''):plur(-e.d,'tour')+'<br>en trop')+'</span></div>').join('');
-  h+='<h3>Tours faits / tirs manqués</h3>'+grid();
-  return h+'<p class="note"><span class="bad">Rouge</span> = tours non effectués, orange = tours en trop, vert = conforme. R V J B = Rouge, Vert, Jaune, Bleu. À consulter une fois la manche terminée ; en cas de doute, le comité statue.</p>'+
+  h+='<h3>'+(rord==='tt'?'Tirs manqués / tours faits':'Tours faits / tirs manqués')+'</h3>'+grid(manche);
+  return h+'<p class="note"><span class="bad">Rouge</span> = tours non effectués, orange = tours en trop, vert = conforme, vert clair « 0/0 » = tiré sans cible manquée, point = pas encore de tir saisi. « c14 » = cible 14. Touchez une case pour voir le détail (cible, contrôleur, heures). À consulter une fois la manche terminée ; en cas de doute, le comité statue.</p>'+
     '<button class="btn" onclick="csv()">Exporter en CSV</button>';
 }
 function csv(){
-  let s='Serie;Manche;Equipe;Couleur;Tirs_manques;Tours_dus;Tours_faits;Ecart(non_effectues)\n';
+  let s='Serie;Manche;Equipe;Couleur;Tirs_manques;Tours_faits;Ecart(non_effectues);Cible;Controleur_tir;Heure_tir;Controleur_penalites;Heure_dernier_tour\n';
   ['ms','po'].forEach(m=>{for(let t=1;t<=nb();t++)C.forEach(c=>{
-    const x=val(m,t,c[0],'m')||0,y=val(m,t,c[0],'p')||0;
-    s+=[serie,MN[m],t,c[1],x,x,y,x-y].join(';')+'\n';
+    const i=cellInfo(m,t,c[0]);
+    s+=[serie,MN[m],t,c[1],i.rec?i.x:'',i.y,i.x-i.y,i.rec?i.lane:'',i.by,hhmm(i.at),i.pby,hhmm(i.pat)].join(';')+'\n';
   })});
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+s],{type:'text/csv'}));
   a.download='biathlon_serie_'+serie+'.csv';document.body.appendChild(a);a.click();a.remove();
@@ -427,7 +471,7 @@ function render(){
   if(!showRole&&tab==='cfg')dupInfo();
   $('nav').innerHTML=tabs.map(x=>'<button class="'+(x[0]===tab?'on':'')+'" onclick="chTab(\''+x[0]+'\')">'+x[1]+'<br>'+x[2]+'</button>').join('');
   $('nav').style.display=showRole?'none':'flex';
-  document.querySelector('.m').style.display=(showRole||tab==='rec'||tab==='cfg')?'none':'flex';
+  document.querySelector('.m').style.display=(showRole||tab==='cfg')?'none':'flex';
   $('#serie').style.display=showRole?'none':'';$('#me').style.display=showRole?'none':'';
   head();
 }

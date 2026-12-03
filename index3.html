@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#15803d">
+<link rel="manifest" href="manifest3.webmanifest">
+<link rel="icon" href="icon3-192.png">
+<link rel="apple-touch-icon" href="icon3-192.png">
+<title>Biathlon – Pointage hors ligne</title>
+<style>
+:root{--bg:#f4f1ec;--fg:#1c1c1c;--card:#fff;--line:#d8d2c8;--acc:#15803d;--bad:#c62828;--ok:#2e7d32}
+@media(prefers-color-scheme:dark){:root{--bg:#16181c;--fg:#f2f2f2;--card:#23262c;--line:#3a3e46;--acc:#4ade80;--bad:#ff6b6b;--ok:#6fcf73}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html,body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.3 system-ui,sans-serif}
+header{background:#15803d;color:#fff;padding:4px 6px;display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+header select,header button{font:inherit;font-size:clamp(11px,3.2vw,14px);padding:4px 6px;border-radius:8px;border:0}
+header .m{display:flex;gap:4px}
+header .m button,#cfgb{background:rgba(255,255,255,.25);color:#fff}
+header .m button.on{background:#fff;color:#15803d;font-weight:700}
+#st{margin-left:auto;font-size:clamp(11px,3vw,13px)}
+main{padding:6px 6px 84px}
+h3{margin:12px 0 6px}
+.note{opacity:.8;font-size:14px;margin:4px 0 8px}
+.seg{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.seg button{flex:1 0 18%;min-width:0;padding:10px 2px;font:inherit;font-size:clamp(11px,3.4vw,15px);font-weight:600;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--fg)}
+.seg button.on{background:var(--fg);color:var(--bg)}
+.hdr,.row{display:grid;grid-template-columns:clamp(22px,7vw,34px) repeat(4,minmax(0,1fr));gap:4px;margin-bottom:6px;align-items:stretch}
+.hdr b{padding:5px 0;text-align:center;border-radius:8px;font-size:clamp(9px,3vw,13px);overflow:hidden;min-width:0}
+.tn{display:flex;align-items:center;justify-content:center;font-size:clamp(14px,5vw,20px);font-weight:700}
+.cell{height:clamp(44px,14vw,76px);min-width:0;padding:0;font-size:clamp(20px,8vw,32px);font-weight:700;border-radius:12px;border:4px solid;background:var(--card);color:var(--fg)}
+.cell.bad{background:var(--bad);color:#fff}
+.pr{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin-bottom:6px;display:flex;align-items:center;gap:8px}
+.pr .dot{width:18px;height:18px;border-radius:50%;flex:none}
+.pr .i{flex:1}.pr .i small{display:block;opacity:.75}
+.pr button{font:inherit;font-weight:700;border-radius:10px;border:0;padding:12px;background:var(--acc);color:#fff}
+.pr button.u{background:var(--line);color:var(--fg)}
+.pr.done{opacity:.5}.pr.err{border-color:var(--bad);border-width:2px}
+.pr>.tag{font-size:clamp(12px,3.6vw,15px);text-align:right}
+.tag{font-weight:700}.err .tag{color:var(--bad)}
+table{width:100%;border-collapse:collapse;background:var(--card);font-size:15px}
+th,td{padding:5px 0;border-bottom:1px solid var(--line);text-align:center}
+.wrap{overflow-x:auto}.bad{color:var(--bad);font-weight:700}
+.gt{table-layout:fixed}.gt th:first-child,.gt td:first-child{width:11%}
+.gt td{cursor:pointer;line-height:1.1}
+.gt td .cx{display:block;font-size:clamp(13px,4.6vw,18px);font-weight:700}
+.gt td .cl{display:block;font-size:clamp(8px,2.6vw,10px);opacity:.75;font-weight:400}
+.miss{background:var(--bad);color:#fff;font-weight:700}.extra{background:#f0a020;color:#000;font-weight:700}.ok{color:var(--ok);font-weight:700}
+.gt td.ok0{background:rgba(46,125,50,.16)}
+.btn{display:block;width:100%;margin-top:10px;padding:14px;font:inherit;font-weight:700;border-radius:10px;border:0;background:var(--acc);color:#fff}
+.btn.g{background:var(--line);color:var(--fg)}.btn.r{background:var(--bad);color:#fff}
+.btn:disabled,input:disabled{opacity:.45}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0)}
+nav button{flex:1;min-width:0;padding:8px 2px;line-height:1.25;font:inherit;font-size:clamp(10px,3.2vw,14px);white-space:nowrap;font-weight:600;border:0;background:none;color:var(--fg)}
+nav button.on{color:var(--acc);box-shadow:inset 0 3px 0 var(--acc)}
+#sheet{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;z-index:10}
+#sheet.open{display:flex}
+#sheet>div{max-height:92vh;overflow:auto;background:var(--card);width:100%;padding:16px 16px 28px;border-radius:18px 18px 0 0}
+#sheet h3{margin:0 0 12px;font-size:clamp(15px,4.6vw,20px)}
+.num{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.num button{height:clamp(60px,17vw,76px);min-width:0;padding:0;font:inherit;font-size:clamp(26px,9vw,36px);font-weight:700;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--fg)}
+.num button.sm{height:clamp(48px,13vw,60px);font-size:clamp(14px,4.2vw,18px)}
+.num button.cur{border-color:var(--acc);background:var(--acc);color:#fff}
+.msg{display:flex;align-items:center;gap:8px;background:var(--card);border:2px solid var(--ok);border-radius:12px;padding:5px 8px;margin-bottom:4px;font-weight:700;font-size:clamp(11px,3vw,14px);line-height:1.15}
+.msg.w{border-color:#e08a00}.msg span{flex:1}.msg button{font:inherit;font-size:clamp(12px,3.4vw,15px);font-weight:700;padding:8px 10px;border-radius:10px;border:0;background:var(--line);color:var(--fg)}.msg button:disabled{opacity:.35}
+.pad{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.pad button{height:clamp(30px,9vw,44px);min-width:0;padding:0;font:inherit;font-size:clamp(13px,4.2vw,20px);font-weight:700;border-radius:8px;border:2px solid var(--line);background:var(--card);color:var(--fg);position:relative}
+.pad button.todo{border-color:var(--bad)}.pad button.sel{background:var(--fg);color:var(--bg);border-color:var(--fg)}.pad button.dn{opacity:.4}
+.pad i{position:absolute;top:0;right:3px;font-size:10px;font-style:normal;font-weight:700;color:var(--bad)}
+.pad button.sel i{color:var(--bg)}
+.cols{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.cols button{height:clamp(36px,11vw,52px);min-width:0;padding:0;overflow:hidden;border:0;border-radius:10px;font:inherit;font-weight:700;font-size:clamp(10px,3.2vw,17px)}.cols button:disabled{opacity:.3}
+.lbl{font-weight:700;margin:5px 0 2px;font-size:clamp(11px,3.2vw,14px);line-height:1.1}
+.tgts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;padding:0 2px}
+.tgt{aspect-ratio:1/1;border-radius:50%;border:0;padding:0;font:inherit;font-weight:800;font-size:clamp(14px,5.4vw,24px);color:#111;background:radial-gradient(circle,#fff 0 40%,#2b2b2b 40% 55%,#fff 55% 70%,#2b2b2b 70% 100%);box-shadow:0 0 0 2px rgba(128,128,128,.6)}
+.tgt.sel{color:#fff;background:radial-gradient(circle,#15803d 0 40%,#2b2b2b 40% 55%,#fff 55% 70%,#2b2b2b 70% 100%);box-shadow:0 0 0 4px #15803d}
+.six{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+.six button{height:clamp(40px,12vw,58px);min-width:0;padding:0;font:inherit;font-size:clamp(18px,6vw,28px);font-weight:700;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--fg)}
+.six button:disabled{opacity:.3}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px}
+.crl{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+input[type=text]{font:inherit;width:100%;padding:12px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--fg)}
+input.inerr{border-color:var(--bad)}
+.stp{display:flex;gap:8px;margin:8px 0}.stp button{width:56px;font:inherit;font-size:26px;font-weight:700;border-radius:10px;border:0;background:var(--acc);color:#fff}
+.stp div{flex:1;text-align:center;font-size:26px;font-weight:700;align-self:center}
+.errt{color:var(--bad);font-weight:700;margin:6px 0 0}
+.warn{background:var(--bad);color:#fff;padding:8px 10px;font-weight:700;font-size:14px}
+.empty{text-align:center;opacity:.7;padding:20px 0}
+</style></head>
+<body>
+<header>
+  <select id="serie" onchange="chSerie(this.value)"></select>
+  <span id="st">💾</span>
+  <span class="m"><button data-m="ms" onclick="chManche('ms')">Mass Start</button> <button data-m="po" onclick="chManche('po')">Poursuite</button></span>
+  <button id="cfgb" onclick="openSetup()">⚙</button>
+</header>
+<div id="warn"></div>
+<main id="main"></main>
+<nav></nav>
+<div id="sheet" onclick="if(event.target===this)closeSheet()"><div></div></div>
+
+<script>
+const VERSION='Pointage individuel hors ligne · 1.0';
+const C=[['r','Rouge','#e5534b','#fff'],['v','Vert','#43a047','#fff'],['j','Jaune','#f9d71c','#222'],['b','Bleu','#2b9fd9','#fff']];
+const MN={ms:'Mass Start',po:'Poursuite'};
+const TABS=[['tir','🎯','Tirs'],['pen','🏃','Tours'],['rec','📋','Récap'],['dat','💾','Données']];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let storeOK=true;
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},
+          set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){storeOK=false;return false}}};
+let S=Object.assign({name:'',serie:'1',nb:20,lo:1,hi:5,mode:'e',manche:'ms',tab:'tir',view:'mine',rord:'tt',wake:false},ls.get('bp3_cfg',{}));
+let D=ls.get('bp3_d_'+S.serie,{});
+let setup=!S.name,su={},cur=null,selT=null,msg='',hist=[],ps={lane:null,t:null,c:null},fmsg='',fhist=[],savedAt=0;
+
+const key=(m,t,c,f)=>m+'/'+t+'-'+c+'/'+f;
+const val=(m,t,c,f)=>D[key(m,t,c,f)];
+const nb=()=>Math.max(1,Math.min(60,parseInt(S.nb)||20));
+const rng=()=>{const a=Math.max(1,Math.min(S.lo,nb())),b=Math.max(a,Math.min(S.hi,nb()));return[a,b]};
+const lab=(a,b)=>a===b?''+a:a+'–'+b;
+const plur=(n,w)=>n+' '+w+(n>1?'s':'');
+const cap=s=>s?s.charAt(0).toUpperCase()+s.slice(1):'';
+const hhmm=t=>t?new Date(t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):'';
+const cn=x=>C.find(z=>z[0]===x);
+function saveCfg(){ls.set('bp3_cfg',S)}
+function persist(){ls.set('bp3_d_'+S.serie,D);savedAt=Date.now();stamp()}
+function stamp(){
+  $('#st').textContent=storeOK?'💾 enregistré '+(savedAt?new Date(savedAt).toLocaleTimeString('fr-FR'):'· hors ligne OK'):'⚠ non enregistré';
+  $('#warn').innerHTML=storeOK?'':'<div class="warn">⚠ Le téléphone refuse d’enregistrer (navigation privée ?). Les saisies seront perdues : ouvrez l’appli dans Chrome normal.</div>';
+}
+function setMany(o){for(const k in o){if(o[k]==null)delete D[k];else D[k]=o[k]}persist();render()}
+
+/* ---------- Configuration ---------- */
+function openSetup(){su={name:S.name,serie:S.serie,nb:nb(),lo:S.lo,hi:S.hi,mode:S.mode,err:''};setup=true;render()}
+function keepSu(){const e=$('#nm');if(e)su.name=e.value}
+function suSet(k,v){keepSu();su[k]=v;su.err='';if(k==='nb'){su.nb=Math.max(1,Math.min(60,v));if(su.hi>su.nb)su.hi=su.nb;if(su.lo>su.nb)su.lo=1}render()}
+function suRange(a,b){keepSu();su.lo=a;su.hi=b;render()}
+function suOk(){
+  keepSu();const n=su.name.trim();
+  if(!n){su.err='Merci de saisir ton nom pour continuer.';render();return}
+  S.name=n;S.serie=su.serie;S.nb=su.nb;S.lo=su.lo;S.hi=su.hi;S.mode=su.mode;saveCfg();
+  D=ls.get('bp3_d_'+S.serie,{});hist=[];fhist=[];msg='';fmsg='';selT=null;ps={lane:null,t:null,c:null};
+  setup=false;render();
+}
+function suView(){
+  const n=su.nb,tr=[];for(let p=0;p*5<n;p++)tr.push([p*5+1,Math.min(n,p*5+5)]);
+  return '<h3>Mon nom <small style="font-weight:400">(obligatoire)</small></h3><input type="text" id="nm" class="'+(su.err?'inerr':'')+'" value="'+esc(su.name)+'" placeholder="Ton nom ou prénom" autocomplete="off">'+
+    (su.err?'<p class="errt">⚠ '+esc(su.err)+'</p>':'')+
+    '<h3>Série</h3><div class="seg">'+['1','2','3','4','5','6','7','F'].map(x=>'<button class="'+(su.serie===x?'on':'')+'" onclick="suSet(\'serie\',\''+x+'\')">'+(x==='F'?'Finale':x)+'</button>').join('')+'</div>'+
+    '<h3>Nombre d’équipes</h3><div class="stp"><button onclick="suSet(\'nb\','+(n-1)+')">−</button><div>'+n+'</div><button onclick="suSet(\'nb\','+(n+1)+')">+</button></div>'+
+    '<h3>Mes équipes ou mes cibles</h3><div class="seg">'+tr.map(r=>'<button class="'+(su.lo===r[0]&&su.hi===r[1]?'on':'')+'" onclick="suRange('+r[0]+','+r[1]+')">'+lab(r[0],r[1])+'</button>').join('')+'<button class="'+(su.lo===1&&su.hi===n?'on':'')+'" onclick="suRange(1,'+n+')">Toutes</button></div>'+
+    '<h3>Saisie des tirs</h3><div class="seg"><button class="'+(su.mode==='e'?'on':'')+'" onclick="suSet(\'mode\',\'e\')">Feuille par équipe</button><button class="'+(su.mode==='c'?'on':'')+'" onclick="suSet(\'mode\',\'c\')">Par cible</button></div>'+
+    '<p class="note">'+(su.mode==='e'?'Comme la feuille papier : une ligne par équipe, une colonne par couleur. Le contrôleur touche la case du concurrent.':'Le concurrent est saisi par cible, équipe, couleur puis tirs manqués. Pratique si les concurrents se placent librement.')+'</p>'+
+    '<button class="btn" onclick="suOk()">'+(S.name?'Enregistrer':'Commencer')+'</button>'+(S.name?'<button class="btn g" onclick="setup=false;render()">Annuler</button>':'')+
+    '<p class="note">Cette appli fonctionne sans réseau. Toutes les données restent sur ce téléphone : pense à les exporter à la fin de la série.</p><p class="note">'+VERSION+'</p>';
+}
+function chSerie(v){S.serie=v;saveCfg();D=ls.get('bp3_d_'+v,{});hist=[];fhist=[];msg='';fmsg='';selT=null;ps={lane:null,t:null,c:null};render()}
+function chManche(m){S.manche=m;saveCfg();selT=null;render()}
+function chTab(t){S.tab=t;saveCfg();render()}
+
+/* ---------- Tirs : feuille par équipe ---------- */
+function pick(t,c){
+  cur={t,c};const v=val(S.manche,t,c,'m');
+  let h='<h3>Équipe '+t+' · '+cn(c)[1]+' — cibles manquées</h3><div class="num">';
+  for(let i=0;i<=5;i++)h+='<button class="'+(v===i?'cur':'')+'" onclick="choose('+i+')">'+i+'</button>';
+  $('#sheet>div').innerHTML=h+'<button class="sm" style="grid-column:span 2" onclick="choose(null)">Effacer</button><button class="sm" onclick="closeSheet()">Fermer</button></div>';
+  $('#sheet').classList.add('open');
+}
+function closeSheet(){$('#sheet').classList.remove('open');cur=null}
+function choose(v){
+  const t=cur.t,c=cur.c,K=f=>key(S.manche,t,c,f);closeSheet();
+  setMany(v==null?{[K('m')]:null,[K('c')]:null,[K('at')]:null,[K('by')]:null}:{[K('m')]:v,[K('c')]:t,[K('at')]:Date.now(),[K('by')]:S.name});
+}
+function tirE(){
+  const r=rng();
+  let h='<div class="note" style="margin:0 0 6px"><b>Équipes '+lab(r[0],r[1])+'</b> · '+esc(S.name)+'</div>';
+  h+='<div class="hdr"><span></span>'+C.map(c=>'<b style="background:'+c[2]+';color:'+c[3]+'">'+c[1]+'</b>').join('')+'</div>';
+  for(let t=r[0];t<=r[1];t++){
+    h+='<div class="row"><span class="tn">'+t+'</span>'+C.map(c=>{
+      const m=val(S.manche,t,c[0],'m');
+      return '<button class="cell '+(m>0?'bad':'')+'" style="border-color:'+c[2]+'" onclick="pick('+t+',\''+c[0]+'\')">'+(m==null?'·':m)+'</button>';
+    }).join('')+'</div>';
+  }
+  return h+'<p class="empty">Touche une case pour saisir le nombre de cibles manquées (0 à 5).</p>';
+}
+
+/* ---------- Tirs : saisie par cible ---------- */
+function entries(m){
+  const L=[];
+  for(let t=1;t<=nb();t++)C.forEach(c=>{
+    const x=val(m,t,c[0],'m');if(x==null)return;
+    L.push({t,c,x,lane:val(m,t,c[0],'c')||0,at:val(m,t,c[0],'at')||0});
+  });
+  return L;
+}
+function psLane(l){ps.lane=ps.lane===l?null:l;render()}
+function psT(t){ps.t=ps.t===t?null:t;render()}
+function psC(c){ps.c=ps.c===c?null:c;render()}
+function prevOf(m,t,c){const g=f=>{const v=D[key(m,t,c,f)];return v==null?null:v};return{m,t,c,prev:{m:g('m'),c:g('c'),at:g('at'),by:g('by')}}}
+function psSave(i){
+  const{lane,t,c}=ps;if(!lane||!t||!c)return;
+  const m=S.manche,km=key(m,t,c,'m'),old=D[km],name=cn(c)[1];
+  if(old!=null){const ol=D[key(m,t,c,'c')];if(!confirm('Éq. '+t+' · '+name+' est déjà saisi : '+old+' manqué'+(old>1?'s':'')+(ol?' (cible '+ol+')':'')+'.\n\nRemplacer cette saisie ?'))return}
+  fhist.push(prevOf(m,t,c));
+  fmsg='✓ Cible '+lane+' · Éq. '+t+' · '+name+' : '+i+' manqué'+(i>1?'s':'');
+  ps={lane:null,t:null,c:null};try{navigator.vibrate(40)}catch(e){}
+  setMany({[km]:i,[key(m,t,c,'c')]:lane,[key(m,t,c,'at')]:Date.now(),[key(m,t,c,'by')]:S.name});
+}
+function undoFree(){
+  const h=fhist.pop();if(!h)return;fmsg='↩ Dernière saisie annulée';
+  setMany({[key(h.m,h.t,h.c,'m')]:h.prev.m,[key(h.m,h.t,h.c,'c')]:h.prev.c,[key(h.m,h.t,h.c,'at')]:h.prev.at,[key(h.m,h.t,h.c,'by')]:h.prev.by});
+}
+function openEdit(t,c){
+  cur={t,c};const v=val(S.manche,t,c,'m'),l=val(S.manche,t,c,'c');
+  $('#sheet>div').innerHTML='<h3>Cible '+l+' · Éq. '+t+' · '+cn(c)[1]+'</h3><b>Tirs manqués</b><div class="num" style="margin-top:6px">'+
+    [0,1,2,3,4,5].map(i=>'<button class="'+(v===i?'cur':'')+'" onclick="saveEdit('+i+')">'+i+'</button>').join('')+
+    '<button class="sm" style="grid-column:span 2" onclick="delEntry()">Supprimer la saisie</button><button class="sm" onclick="closeSheet()">Fermer</button></div>';
+  $('#sheet').classList.add('open');
+}
+function saveEdit(i){
+  const{t,c}=cur,l=val(S.manche,t,c,'c');
+  fhist.push(prevOf(S.manche,t,c));fmsg='✓ Modifié : cible '+l+' · Éq. '+t+' · '+cn(c)[1]+' : '+i+' manqué'+(i>1?'s':'');
+  closeSheet();setMany({[key(S.manche,t,c,'m')]:i});
+}
+function delEntry(){
+  const{t,c}=cur,m=S.manche;fhist.push(prevOf(m,t,c));fmsg='🗑 Saisie supprimée : éq. '+t+' · '+cn(c)[1];
+  closeSheet();setMany({[key(m,t,c,'m')]:null,[key(m,t,c,'c')]:null,[key(m,t,c,'at')]:null,[key(m,t,c,'by')]:null});
+}
+function tirC(){
+  const r=rng(),m=S.manche;
+  if(ps.lane&&(ps.lane<r[0]||ps.lane>r[1]))ps.lane=null;
+  const mineE=entries(m).filter(e=>e.lane>=r[0]&&e.lane<=r[1]),ready=ps.lane&&ps.t&&ps.c;
+  let h='<div class="msg'+(fmsg.indexOf('⚠')===0?' w':'')+'"><span>'+(fmsg||('<b>Cibles '+lab(r[0],r[1])+'</b> · '+esc(S.name)))+'</span><button onclick="undoFree()"'+(fhist.length?'':' disabled')+'>Annuler</button></div>';
+  h+='<div class="lbl">Cible</div><div class="tgts">';
+  for(let l=r[0];l<=r[1];l++)h+='<button class="tgt'+(ps.lane===l?' sel':'')+'" onclick="psLane('+l+')">'+l+'</button>';
+  h+='</div><div class="lbl">Équipe</div><div class="pad">';
+  for(let t=1;t<=nb();t++){const full=C.every(c=>val(m,t,c[0],'m')!=null);h+='<button class="'+(ps.t===t?'sel ':'')+(full?'dn':'')+'" onclick="psT('+t+')">'+t+'</button>'}
+  h+='</div><div class="lbl">Couleur</div><div class="cols">'+C.map(c=>{
+    const d=ps.t?val(m,ps.t,c[0],'m'):null;
+    return '<button style="background:'+c[2]+';color:'+c[3]+';'+(ps.c===c[0]?'outline:4px solid var(--fg);outline-offset:-4px':'')+'" onclick="psC(\''+c[0]+'\')">'+c[1]+(d!=null?'<br><span style="font-size:clamp(11px,3.4vw,14px)">déjà : '+d+'</span>':'')+'</button>';
+  }).join('')+'</div><div class="lbl">Tirs manqués</div><div class="six">'+
+    [0,1,2,3,4,5].map(i=>'<button '+(ready?'':'disabled ')+'onclick="psSave('+i+')">'+i+'</button>').join('')+'</div>';
+  const R=mineE.slice().sort((a,b)=>b.at-a.at).slice(0,6);
+  h+='<h3>Dernières saisies</h3>';
+  return h+(R.length?R.map(e=>'<div class="pr"><span class="dot" style="background:'+e.c[2]+'"></span><div class="i"><b>Cible '+e.lane+' · Éq. '+e.t+'</b><small>'+e.c[1]+' · '+e.x+' manqué'+(e.x>1?'s':'')+'</small></div><button class="u" onclick="openEdit('+e.t+',\''+e.c[0]+'\')">Modifier</button></div>').join(''):'<p class="empty">Aucune saisie pour le moment.</p>');
+}
+
+/* ---------- Tours de pénalité ---------- */
+const dueOf=(m,t,c)=>val(m,t,c,'m')||0;
+function selTeam(t){selT=selT===t?null:t;render()}
+function tap(cc){
+  if(!selT)return;
+  const m=S.manche,t=selT,k=key(m,t,cc,'p'),prev=D[k]||0,x=dueOf(m,t,cc),col=cn(cc)[1];
+  selT=null;hist.push({k,prev,t,c:cc,m,by:D[key(m,t,cc,'pby')]==null?null:D[key(m,t,cc,'pby')],at:D[key(m,t,cc,'pat')]==null?null:D[key(m,t,cc,'pat')]});
+  msg=(prev+1>x?'⚠ ':'✓ ')+'Éq. '+t+' · '+col+' : '+(prev+1)+' / '+x+(prev+1>x?' (tour en trop)':'');
+  try{navigator.vibrate(40)}catch(e){}
+  setMany({[k]:prev+1,[key(m,t,cc,'pby')]:S.name,[key(m,t,cc,'pat')]:Date.now()});
+}
+function undo(){const h=hist.pop();if(!h)return;msg='↩ Dernière saisie annulée';setMany({[h.k]:h.prev,[key(h.m,h.t,h.c,'pby')]:h.by,[key(h.m,h.t,h.c,'pat')]:h.at})}
+function adj(t,c,d){const m=S.manche,k=key(m,t,c,'p');setMany({[k]:Math.max(0,(D[k]||0)+d),[key(m,t,c,'pby')]:S.name,[key(m,t,c,'pat')]:Date.now()})}
+function tours(){
+  const m=S.manche;
+  let h='<div class="msg'+(msg.indexOf('⚠')===0?' w':'')+'"><span>'+(msg||'Touche un numéro d’équipe, puis la couleur')+'</span><button onclick="undo()"'+(hist.length?'':' disabled')+'>Annuler</button></div><div class="pad">';
+  for(let t=1;t<=nb();t++){
+    let todo=0;C.forEach(c=>{todo+=Math.max(0,dueOf(m,t,c[0])-(val(m,t,c[0],'p')||0))});
+    h+='<button class="'+(t===selT?'sel ':'')+(todo?'todo':'')+'" onclick="selTeam('+t+')">'+t+(todo?'<i>'+todo+'</i>':'')+'</button>';
+  }
+  h+='</div><div class="cols" style="margin-top:6px">'+C.map(c=>{
+    const x=selT?dueOf(m,selT,c[0]):0,y=selT?(val(m,selT,c[0],'p')||0):0;
+    return '<button '+(selT?'':'disabled ')+'style="background:'+c[2]+';color:'+c[3]+';height:clamp(54px,18vw,84px)" onclick="tap(\''+c[0]+'\')">'+c[1]+(selT?'<br><span style="font-size:clamp(14px,5vw,22px)">'+y+' / '+x+'</span>':'')+'</button>';
+  }).join('')+'</div>';
+  const L=[];
+  for(let t=1;t<=nb();t++)C.forEach(c=>{const x=dueOf(m,t,c[0]),p=val(m,t,c[0],'p')||0;if(x>0||p>0)L.push({t,c,m:x,p,r:x-p,at:val(m,t,c[0],'at')||0,lane:val(m,t,c[0],'c')||0})});
+  L.sort((a,b)=>((a.r===0)-(b.r===0))||(b.at-a.at)||a.t-b.t);
+  h+='<h3>Suivi ('+MN[m]+')</h3>';
+  if(!L.length)return h+'<p class="empty">Aucun tour de pénalité à effectuer.</p>';
+  return h+L.map(x=>{
+    const cls=x.r<0?'err':x.r===0?'done':'';
+    const txt=x.r>0?x.r+' tour'+(x.r>1?'s':'')+' à faire':x.r===0?'✓ terminé':'⚠ '+(-x.r)+' tour(s) en trop';
+    return '<div class="pr '+cls+'"><span class="dot" style="background:'+x.c[2]+'"></span><div class="i"><b>Équipe '+x.t+' · '+x.c[1]+'</b><small>'+x.p+' / '+x.m+' faits'+(x.lane?' · cible '+x.lane:'')+' · <span class="tag">'+txt+'</span></small></div><button class="u" onclick="adj('+x.t+',\''+x.c[0]+'\',-1)">−1</button></div>';
+  }).join('');
+}
+
+/* ---------- Récap ---------- */
+function setRord(v){S.rord=v;saveCfg();render()}
+function setView(v){S.view=v;saveCfg();render()}
+const sl=(x,y)=>S.rord==='tt'?x+'/'+y:y+'/'+x;
+function teams(){const r=S.view==='all'?[1,nb()]:rng(),L=[];for(let t=r[0];t<=r[1];t++)L.push(t);return L}
+function cellInfo(m,t,c){
+  const g=f=>val(m,t,c,f),x=g('m');
+  return{rec:x!=null,x:x||0,y:g('p')||0,lane:g('c')||t,laneKnown:!!g('c'),by:g('by')||'',at:g('at')||0,pby:g('pby')||'',pat:g('pat')||0};
+}
+function ecarts(){
+  const L=[];
+  ['ms','po'].forEach(m=>{teams().forEach(t=>C.forEach(c=>{
+    const i=cellInfo(m,t,c[0]);
+    if(i.x!==i.y)L.push({m,t,c,x:i.x,y:i.y,d:i.x-i.y,lane:i.lane,by:i.by,rec:i.rec});
+  }))});
+  return L;
+}
+function grid(m){
+  const th=C.map(c=>'<th style="background:'+c[2]+';color:'+c[3]+'">'+c[1]+'</th>').join('');
+  let h='<div class="wrap"><table class="gt"><tr><th>Éq.</th>'+th+'</tr>';
+  teams().forEach(t=>{
+    h+='<tr><td><b>'+t+'</b></td>'+C.map(c=>{
+      const i=cellInfo(m,t,c[0]);let cl='',txt='·';
+      if(i.rec||i.y>0){
+        cl=i.x===i.y?(i.x===0?'ok0':'ok'):i.y<i.x?'miss':'extra';
+        txt='<span class="cx">'+(i.rec?sl(i.x,i.y):(S.rord==='tt'?'–/'+i.y:i.y+'/–'))+'</span>'+(i.rec?'<span class="cl">c'+i.lane+'</span>':'');
+      }
+      return '<td class="'+cl+'" onclick="openCell(\''+m+'\','+t+',\''+c[0]+'\')">'+txt+'</td>';
+    }).join('')+'</tr>';
+  });
+  return h+'</table></div>';
+}
+function openCell(m,t,cc){
+  const i=cellInfo(m,t,cc),col=cn(cc),reste=i.x-i.y;
+  let h='<h3>Éq. '+t+' · '+col[1]+' · '+MN[m]+'</h3>';
+  if(!i.rec&&!i.y)h+='<p>Pas encore de tir saisi.</p>';
+  else h+='<div class="card"><div class="crl"><span>Tirs manqués</span><b>'+(i.rec?i.x:'—')+'</b></div>'+
+    '<div class="crl"><span>Tours de pénalité pointés</span><b>'+i.y+'</b></div>'+
+    '<div class="crl"><span>Situation</span><b class="'+(reste===0?'ok':reste>0?'bad':'')+'" style="'+(reste<0?'color:#e08a00':'')+'">'+(reste===0?'conforme':reste>0?plur(reste,'tour')+' non effectué'+(reste>1?'s':''):plur(-reste,'tour')+' en trop')+'</b></div></div>'+
+    '<div class="card"><div class="crl"><span>Cible</span><b>'+(i.rec?i.lane+(i.laneKnown?'':' (dossard)'):'—')+'</b></div>'+
+    '<div class="crl"><span>Tir saisi par</span><b>'+(i.by?cap(esc(i.by))+' · '+hhmm(i.at):'—')+'</b></div>'+
+    '<div class="crl"><span>Tours pointés par</span><b>'+(i.pby?cap(esc(i.pby))+(i.pat?' · '+hhmm(i.pat):''):'—')+'</b></div></div>';
+  $('#sheet>div').innerHTML=h+'<button class="btn" onclick="closeSheet()">Fermer</button>';
+  $('#sheet').classList.add('open');
+}
+function rec(){
+  const L=ecarts(),cnt=m=>L.filter(e=>e.m===m).length,Lm=L.filter(e=>e.m===S.manche),r=rng();
+  const nm=Lm.filter(e=>e.d>0).length,ne=Lm.length-nm;
+  const sum=m=>MN[m]+' : '+(cnt(m)?'<span class="bad">'+plur(cnt(m),'écart')+'</span>':'aucun écart');
+  let h='<p style="margin:0 0 4px"><b>'+(S.serie==='F'?'Finale':'Série '+S.serie)+'</b></p><p class="note" style="margin:0 0 8px">'+sum('ms')+' · '+sum('po')+'</p>'+
+    '<div class="seg" style="margin-bottom:6px"><button class="'+(S.view==='mine'?'on':'')+'" onclick="setView(\'mine\')">Mes équipes ('+lab(r[0],r[1])+')</button><button class="'+(S.view==='all'?'on':'')+'" onclick="setView(\'all\')">Toutes</button></div>'+
+    '<div class="lbl">Affichage des cases</div><div class="seg" style="margin-bottom:8px"><button class="'+(S.rord==='tt'?'on':'')+'" onclick="setRord(\'tt\')">tirs / tours</button><button class="'+(S.rord==='rt'?'on':'')+'" onclick="setRord(\'rt\')">tours / tirs</button></div>'+
+    '<h3 style="margin-top:4px">'+MN[S.manche]+'</h3>';
+  h+=Lm.length?'<p style="margin:0 0 6px"><span class="bad">'+plur(nm,'concurrent')+' avec tour(s) non effectué(s)</span>'+(ne?' · '+plur(ne,'avec tour')+' en trop':'')+'</p>':'<p style="margin:0 0 6px;color:var(--ok);font-weight:700">Aucun écart</p>';
+  h+=Lm.map(e=>'<div class="pr '+(e.d>0?'err':'')+'" onclick="openCell(\''+e.m+'\','+e.t+',\''+e.c[0]+'\')"><span class="dot" style="background:'+e.c[2]+'"></span><div class="i"><b>Éq. '+e.t+' · '+e.c[1]+'</b><small>'+(e.rec?'cible '+e.lane+' · ':'')+e.x+' manqué'+(e.x>1?'s':'')+', '+e.y+' fait'+(e.y>1?'s':'')+'</small></div><span class="tag" style="color:'+(e.d>0?'var(--bad)':'#e08a00')+'">'+(e.d>0?plur(e.d,'tour')+'<br>non effectué'+(e.d>1?'s':''):plur(-e.d,'tour')+'<br>en trop')+'</span></div>').join('');
+  h+='<h3>'+(S.rord==='tt'?'Tirs manqués / tours faits':'Tours faits / tirs manqués')+'</h3>'+grid(S.manche);
+  return h+'<p class="note"><span class="bad">Rouge</span> = tours non effectués, orange = tours en trop, vert = conforme, vert clair « 0/0 » = tiré sans cible manquée, point = pas encore de tir saisi. « c14 » = cible 14. Touche une case pour voir le détail.</p>';
+}
+
+/* ---------- Données : export, sauvegarde, remise à zéro ---------- */
+function stats(){let tirs=0,tours=0,ecart=0;['ms','po'].forEach(m=>{for(let t=1;t<=nb();t++)C.forEach(c=>{const i=cellInfo(m,t,c[0]);if(i.rec)tirs++;tours+=i.y;if(i.x!==i.y)ecart++})});return{tirs,tours,ecart}}
+function csvText(){
+  let s='Serie;Manche;Equipe;Couleur;Tirs_manques;Tours_faits;Ecart(non_effectues);Cible;Controleur_tir;Heure_tir;Controleur_penalites;Heure_dernier_tour\n';
+  ['ms','po'].forEach(m=>{for(let t=1;t<=nb();t++)C.forEach(c=>{
+    const i=cellInfo(m,t,c[0]);if(!i.rec&&!i.y)return;
+    s+=[S.serie,MN[m],t,c[1],i.rec?i.x:'',i.y,i.x-i.y,i.rec?i.lane:'',i.by,hhmm(i.at),i.pby,hhmm(i.pat)].join(';')+'\n';
+  })});
+  return '\ufeff'+s;
+}
+const fname=ext=>'biathlon_serie_'+S.serie+'_'+cap(S.name).replace(/[^a-z0-9]/gi,'')+'_'+new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')+'.'+ext;
+function saveBlob(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+function exportCsv(){saveBlob(new Blob([csvText()],{type:'text/csv'}),fname('csv'))}
+async function shareCsv(){
+  const f=new File([csvText()],fname('csv'),{type:'text/csv'});
+  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Biathlon série '+S.serie});return}}catch(e){if(e&&e.name==='AbortError')return}
+  exportCsv();
+}
+function summaryText(){
+  let s='Biathlon · '+(S.serie==='F'?'Finale':'Série '+S.serie)+' · '+cap(S.name)+'\n';
+  ['ms','po'].forEach(m=>{const rows=[];for(let t=1;t<=nb();t++)C.forEach(c=>{const i=cellInfo(m,t,c[0]);if(i.rec||i.y)rows.push('Éq.'+t+' '+c[1]+' : '+(i.rec?i.x:'?')+' manqué(s), '+i.y+' tour(s)'+(i.x!==i.y?'  ⚠ écart '+(i.x-i.y):''))});s+='\n'+MN[m]+' ('+rows.length+')\n'+rows.join('\n')+'\n'});
+  return s;
+}
+async function copySummary(){
+  const t=summaryText();
+  try{await navigator.clipboard.writeText(t);alert('Résumé copié : tu peux le coller dans un message.')}
+  catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');alert('Résumé copié.')}catch(x){alert(t)}a.remove()}
+}
+function backup(){saveBlob(new Blob([JSON.stringify({app:'bp3',v:1,serie:S.serie,name:S.name,nb:nb(),data:D,at:Date.now()})],{type:'application/json'}),fname('json'))}
+function restore(inp){
+  const f=inp.files&&inp.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{try{
+    const j=JSON.parse(r.result);if(j.app!=='bp3'||!j.data)throw 0;
+    if(!confirm('Restaurer la sauvegarde de la '+(j.serie==='F'?'finale':'série '+j.serie)+' ? Les données actuelles de cette série seront remplacées.'))return;
+    S.serie=j.serie;S.nb=j.nb||S.nb;saveCfg();D=j.data;persist();hist=[];fhist=[];msg='';fmsg='';render();alert('Sauvegarde restaurée.');
+  }catch(e){alert('Fichier de sauvegarde non reconnu.')}inp.value=''};
+  r.readAsText(f);
+}
+function wipe(){
+  if(!confirm('Effacer TOUTES les saisies de la '+(S.serie==='F'?'finale':'série '+S.serie)+' sur ce téléphone ?\n\nPense à exporter avant.'))return;
+  if(((prompt('Pour confirmer, tape ZERO')||'').trim().toUpperCase())!=='ZERO')return;
+  D={};persist();hist=[];fhist=[];msg='';fmsg='';selT=null;ps={lane:null,t:null,c:null};render();
+}
+let wl=null;
+async function wake(){try{if(S.wake&&'wakeLock' in navigator&&!document.hidden)wl=await navigator.wakeLock.request('screen')}catch(e){}}
+function setWake(v){S.wake=v;saveCfg();if(v)wake();else if(wl){try{wl.release()}catch(e){}wl=null}render()}
+function dat(){
+  const st=stats();
+  return '<h3>'+(S.serie==='F'?'Finale':'Série '+S.serie)+' · '+cap(esc(S.name))+'</h3>'+
+    '<div class="card"><div class="crl"><span>Tirs saisis</span><b>'+st.tirs+'</b></div><div class="crl"><span>Tours de pénalité pointés</span><b>'+st.tours+'</b></div><div class="crl"><span>Concurrents avec écart</span><b class="'+(st.ecart?'bad':'ok')+'">'+st.ecart+'</b></div><div class="crl"><span>Dernier enregistrement</span><b>'+(savedAt?new Date(savedAt).toLocaleTimeString('fr-FR'):'—')+'</b></div></div>'+
+    '<p class="note">Tout est enregistré automatiquement sur ce téléphone, sans réseau. Exporte les données à la fin de la série pour les comparer avec la feuille papier.</p>'+
+    '<button class="btn" onclick="shareCsv()">Partager le fichier CSV</button>'+
+    '<button class="btn g" onclick="exportCsv()">Télécharger le CSV</button>'+
+    '<button class="btn g" onclick="copySummary()">Copier le résumé (texte)</button>'+
+    '<h3>Sécurité</h3><button class="btn g" onclick="backup()">Sauvegarde complète (fichier)</button>'+
+    '<label class="btn g" style="text-align:center">Restaurer une sauvegarde<input type="file" accept=".json,application/json" style="display:none" onchange="restore(this)"></label>'+
+    '<h3>Confort</h3><div class="seg"><button class="'+(S.wake?'on':'')+'" onclick="setWake(true)">Écran toujours allumé</button><button class="'+(!S.wake?'on':'')+'" onclick="setWake(false)">Veille normale</button></div>'+
+    '<p class="note">« Écran toujours allumé » consomme plus de batterie.</p>'+
+    '<button class="btn r" onclick="wipe()">Effacer les saisies de cette série</button>'+
+    '<p class="note">'+VERSION+'</p>';
+}
+
+/* ---------- Affichage ---------- */
+function render(){
+  const tabs=setup?[]:TABS;
+  if(!setup&&!tabs.some(x=>x[0]===S.tab))S.tab='tir';
+  $('#main').innerHTML=setup?suView():S.tab==='tir'?(S.mode==='c'?tirC():tirE()):S.tab==='pen'?tours():S.tab==='rec'?rec():dat();
+  $('nav').innerHTML=tabs.map(x=>'<button class="'+(x[0]===S.tab?'on':'')+'" onclick="chTab(\''+x[0]+'\')">'+x[1]+'<br>'+x[2]+'</button>').join('');
+  $('nav').style.display=setup?'none':'flex';
+  document.querySelector('.m').style.display=(setup||S.tab==='dat')?'none':'flex';
+  $('#serie').style.display=setup?'none':'';$('#cfgb').style.display=setup?'none':'';
+  $('#serie').value=S.serie;
+  document.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===S.manche));
+  stamp();
+}
+$('#serie').innerHTML=['1','2','3','4','5','6','7'].map(s=>'<option value="'+s+'">Série '+s+'</option>').join('')+'<option value="F">Finale</option>';
+if(setup)su={name:'',serie:S.serie,nb:nb(),lo:S.lo,hi:S.hi,mode:S.mode,err:''};
+render();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake()});
+if(S.wake)wake();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw3.js',{scope:location.pathname}).catch(()=>{});
+</script>
+</body></html>
